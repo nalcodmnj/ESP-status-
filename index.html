@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ESP STATUS - Dashboard</title>
+
+<!-- Simple modern styling -->
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --card:#fff;
+    --muted:#6b7280;
+    --accent:#2563eb;
+    --warn:#ef4444;
+    --ok:#10b981;
+    --glass: rgba(255,255,255,0.7);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, "Segoe UI", Roboto, Arial;
+    background:linear-gradient(180deg,#eef2ff 0%, var(--bg) 100%);
+    color:#0f172a;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  header{
+    padding:18px 20px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+    max-width:1100px;
+    margin:18px auto 6px;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    height:52px;
+    width:52px;
+    border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#7c3aed);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-weight:700;
+    box-shadow:0 6px 18px rgba(37,99,235,0.14);
+  }
+  h1{ font-size:20px; margin:0 }
+  .subtitle{ font-size:12px; color:var(--muted); margin-top:2px }
+
+  main{
+    max-width:1100px;
+    margin: 10px auto 60px;
+    padding:0 16px;
+  }
+
+  /* dashboard layout */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:14px;
+    margin-bottom:18px;
+  }
+  @media (max-width:900px){ .grid{ grid-template-columns: repeat(2,1fr); } }
+  @media (max-width:600px){ .grid{ grid-template-columns: 1fr; } }
+
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    box-shadow:0 6px 18px rgba(15,23,42,0.06);
+  }
+
+  .card h3{ margin:0 0 8px 0; font-size:15px }
+  .card .pass-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 0;
+    border-top:1px solid rgba(15,23,42,0.03);
+  }
+  .pass-row:first-of-type{ border-top:none; padding-top:4px }
+
+  .badge{
+    font-size:13px;
+    padding:6px 8px;
+    border-radius:999px;
+    background:var(--glass);
+    color:var(--muted);
+    min-width:72px;
+    text-align:center;
+  }
+
+  .badge.red{ background: rgba(239,68,68,0.12); color:var(--warn); font-weight:600 }
+  .badge.ok{ background: rgba(16,185,129,0.08); color:var(--ok); font-weight:600 }
+  .small{ font-size:13px; color:var(--muted) }
+
+  /* Boiler SPM summary */
+  .spm-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+  .spm-card{
+    display:flex; flex-direction:column; gap:6px;
+    padding:10px;
+    min-width:170px;
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(250,250,250,0.6));
+    box-shadow:0 6px 14px rgba(2,6,23,0.04);
+  }
+  .spm-title{ font-weight:700; font-size:14px }
+  .spm-value{ font-size:18px; font-weight:700 }
+
+  footer{ max-width:1100px; margin:16px auto; padding:10px 16px; color:var(--muted); font-size:13px }
+
+  /* Pages */
+  .page{ display:none; padding:6px 0 40px }
+  .page.active{ display:block }
+
+  /* Boiler list / actions */
+  .boiler-list{ display:grid; gap:12px; grid-template-columns:repeat(2,1fr) }
+  @media (max-width:800px){ .boiler-list{ grid-template-columns:1fr } }
+  .boiler{
+    background:var(--card); border-radius:10px; padding:12px;
+    display:flex; gap:12px; align-items:center; justify-content:space-between;
+    box-shadow:0 8px 22px rgba(2,6,23,0.04);
+  }
+  .boiler-left{ display:flex; gap:10px; align-items:center }
+  .boil-name{ font-weight:700 }
+  .field-inputs{ display:flex; gap:10px; align-items:center; }
+
+  input[type="number"], input[type="time"], input[type="text"]{
+    padding:8px 10px; border-radius:8px; border:1px solid #e6e9ee; width:120px;
+  }
+
+  button.primary{
+    background:var(--accent); color:#fff; padding:8px 12px; border-radius:8px; border:none;
+    cursor:pointer; box-shadow:0 8px 20px rgba(37,99,235,0.12)
+  }
+  button.ghost{ background:transparent; border:1px solid #e6e9ee; padding:8px 12px; border-radius:8px }
+
+  /* Field page */
+  .fields-grid{ display:grid; gap:12px; grid-template-columns:repeat(3,1fr); margin-top:8px }
+  @media (max-width:900px){ .fields-grid{ grid-template-columns:repeat(2,1fr) } }
+  @media (max-width:600px){ .fields-grid{ grid-template-columns:1fr } }
+  .field-card{ background:var(--card); padding:10px; border-radius:10px; box-shadow:0 6px 18px rgba(2,6,23,0.04) }
+  .field-card select, .field-card textarea{ width:100%; padding:8px; border-radius:8px; border:1px solid #e6e9ee; margin-top:6px }
+
+  .top-actions{ display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-bottom:10px }
+  .home-btn{ background:#f97316; color:white; border:none; padding:8px 12px; border-radius:8px; cursor:pointer }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">ESP</div>
+    <div>
+      <h1>WELCOME TO ESP STATUS</h1>
+      <div class="subtitle">Designed by Romit Mohapatra — PL No: 09039</div>
+      <div class="subtitle">Guided by D R Panda— PL No: 08007</div>
+  
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="small">Quick dashboard → live</div>
+    <button class="ghost" onclick="navigate('page2')">Open Boilers</button>
+  </div>
+</header>
+
+<main>
+  <!-- PAGE 1: Dashboard -->
+  <section id="page1" class="page active">
+    <div class="grid" id="dashboardGrid">
+      <!-- Boiler cards generated by JS -->
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-bottom:8px">SPM Overview</h3>
+      <div class="spm-row" id="spmOverview">
+        <!-- small spm cards generated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: Boiler List -->
+  <section id="page2" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0">Boilers</h2>
+      <div>
+        <button class="home-btn" onclick="home()">HOME</button>
+      </div>
+    </div>
+
+    <div class="boiler-list" id="boilerList">
+      <!-- boiler rows generated by JS -->
+    </div>
+  </section>
+
+  <!-- PASS PAGE -->
+  <section id="passPage" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 id="passTitle"></h2>
+      <div>
+        <button class="ghost" onclick="navigate('page2')">Back</button>
+        <button class="home-btn" onclick="home()">HOME</button>
+      </div>
+    </div>
+
+    <div id="passContainer" style="display:flex;flex-direction:column;gap:12px">
+      <!-- generated pass cards -->
+    </div>
+  </section>
+
+  <!-- FIELD PAGE -->
+  <section id="fieldPage" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 id="fieldTitle"></h2>
+      <div>
+        <button class="ghost" onclick="navigate('passPage')">Back</button>
+        <button class="home-btn" onclick="home()">HOME</button>
+      </div>
+    </div>
+
+    <div class="fields-grid" id="fieldContainer">
+      <!-- fields generated by JS -->
+    </div>
+  </section>
+</main>
+
+<footer>Tip: change any Status or SPM value and the dashboard updates automatically.</footer>
+
+<script>
+/* Data model: passes and fields per boiler */
+const boilerData = {
+  1:{ passes:["A","B","C"], fields:7 },
+  2:{ passes:["A","B","C"], fields:8 },
+  3:{ passes:["A","B","C"], fields:7 },
+  4:{ passes:["A","B"],   fields:6 },
+  5:{ passes:["A","B"],   fields:7 }
+};
+
+/* Utility to show/hide pages */
+function navigate(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  // refresh visuals on page change
+  renderIfNeeded(pageId);
+}
+function home(){ navigate('page1') }
+
+/* Generate Dashboard and Boiler list */
+function createDashboard(){
+  const grid = document.getElementById('dashboardGrid');
+  grid.innerHTML = '';
+
+  for(let b=1;b<=5;b++){
+    const card = document.createElement('div');
+    card.className = 'card';
+    const title = document.createElement('h3');
+    title.textContent = `BOILER ${b}`;
+    card.appendChild(title);
+
+    // For each pass, show Charged X/Y and AshHigh count
+    boilerData[b].passes.forEach(pass=>{
+      const row = document.createElement('div');
+      row.className = 'pass-row';
+
+      const left = document.createElement('div');
+      left.innerHTML = `<div style="font-weight:600">Pass ${pass}</div>
+                        <div class="small">Charged / Total</div>`;
+
+      const right = document.createElement('div');
+      right.style.textAlign = 'right';
+
+      // placeholders (will be updated by updateDashboard)
+      const chargedBadge = document.createElement('div');
+      chargedBadge.className = 'badge';
+      chargedBadge.id = `dash_b${b}_p${pass}_charged`;
+      chargedBadge.textContent = `0/${boilerData[b].fields}`;
+
+      const ashBadge = document.createElement('div');
+      ashBadge.className = 'badge';
+      ashBadge.id = `dash_b${b}_p${pass}_ash`;
+      ashBadge.style.marginTop = '6px';
+      ashBadge.textContent = `Ash: 0`;
+
+      right.appendChild(chargedBadge);
+      right.appendChild(ashBadge);
+
+      row.appendChild(left);
+      row.appendChild(right);
+      card.appendChild(row);
+    });
+
+    // small action row with SPM and open button
+    const actionRow = document.createElement('div');
+    actionRow.style.display='flex';
+    actionRow.style.justifyContent='space-between';
+    actionRow.style.alignItems='center';
+    actionRow.style.marginTop='10px';
+
+    const spmWrap = document.createElement('div');
+    spmWrap.innerHTML = `
+      <div class="small">SPM Level</div>
+      <input id="boiler_spm_${b}" type="number" min="0" placeholder="enter SPM" style="width:120px;padding:8px;border-radius:8px;border:1px solid #e6e9ee">
+    `;
+    actionRow.appendChild(spmWrap);
+
+    const btn = document.createElement('div');
+    btn.innerHTML = `<button class="primary" onclick="openPass(${b})">OPEN</button>`;
+    actionRow.appendChild(btn);
+
+    card.appendChild(actionRow);
+
+    grid.appendChild(card);
+  }
+
+  // attach input listeners to SPM inputs
+  for(let b=1;b<=5;b++){
+    const spmEl = document.getElementById(`boiler_spm_${b}`);
+    spmEl.addEventListener('input', updateDashboard);
+  }
+}
+
+function createBoilerList(){
+  const list = document.getElementById('boilerList');
+  list.innerHTML = '';
+  for(let b=1;b<=5;b++){
+    const el = document.createElement('div');
+    el.className = 'boiler';
+    el.innerHTML = `
+      <div class="boiler-left">
+        <div style="display:flex;flex-direction:column">
+          <div class="boil-name">BOILER ${b}</div>
+          <div class="small">SPM (boiler-level) and time</div>
+        </div>
+      </div>
+      <div class="field-inputs">
+        <input id="list_spm_${b}" type="number" min="0" placeholder="SPM">
+        <input id="list_time_${b}" type="time">
+        <button class="primary" onclick="openPass(${b})">OPEN</button>
+      </div>
+    `;
+    list.appendChild(el);
+    // sync with dashboard SPM inputs
+    const listSpm = el.querySelector(`#list_spm_${b}`);
+    listSpm.addEventListener('input', function(){
+      const dashSpm = document.getElementById(`boiler_spm_${b}`);
+      if(dashSpm) dashSpm.value = this.value;
+      updateDashboard();
+    });
+    // also update dashboard when time changed (not used in logic but kept)
+    const listTime = el.querySelector(`#list_time_${b}`);
+    listTime.addEventListener('input', updateDashboard);
+  }
+}
+
+/* When opening passes for a boiler: show passes with SPM and time per pass */
+function openPass(b){
+  currentBoiler = b;
+  navigate('passPage');
+  document.getElementById('passTitle').textContent = `BOILER ${b} PASSES`;
+  const container = document.getElementById('passContainer');
+  container.innerHTML = '';
+
+  boilerData[b].passes.forEach(pass=>{
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.display='flex';
+    div.style.justifyContent='space-between';
+    div.style.alignItems='center';
+    div.innerHTML = `
+      <div>
+        <div style="font-weight:700">PASS ${pass}</div>
+        <div class="small">SPM & Time (pass-level)</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="pass_spm_${b}_${pass}" type="number" min="0" placeholder="SPM" style="width:120px;padding:8px;border-radius:8px;border:1px solid #e6e9ee">
+        <input id="pass_time_${b}_${pass}" type="time" />
+        <button class="primary" onclick="openField('${b}','${pass}')">OPEN FIELDS</button>
+      </div>
+    `;
+    container.appendChild(div);
+    // listen to pass inputs (they don't affect boiler-level SPM rules but could be extended)
+    document.getElementById(`pass_spm_${b}_${pass}`).addEventListener('input', updateDashboard);
+    document.getElementById(`pass_time_${b}_${pass}`).addEventListener('input', updateDashboard);
+  });
+
+  // Also ensure the boiler-level SPM inputs are synced (if user typed in list page)
+  const spmDash = document.getElementById(`boiler_spm_${b}`);
+  if(spmDash){
+    // if boiler SPM has value, also set it to the list input if present
+    const listSpm = document.getElementById(`list_spm_${b}`);
+    if(listSpm) listSpm.value = spmDash.value;
+    spmDash.addEventListener('input', updateDashboard);
+  }
+}
+
+/* Fields view: show appropriate number of fields for given boiler/pass */
+let currentBoiler = 1;
+let currentPass = 'A';
+function openField(b, p){
+  currentBoiler = parseInt(b);
+  currentPass = p;
+  navigate('fieldPage');
+  document.getElementById('fieldTitle').textContent = `BOILER ${b} - PASS ${p} STATUS`;
+  const container = document.getElementById('fieldContainer');
+  container.innerHTML = '';
+
+  const num = boilerData[b].fields;
+  for(let i=1;i<=num;i++){
+    const card = document.createElement('div');
+    card.className = 'field-card';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">FIELD ${i}</div>
+        <div class="small">Field no. ${i}</div>
+      </div>
+
+      <div style="margin-top:8px">
+        <label class="small">Status</label>
+        <select id="status_b${b}_p${p}_f${i}">
+          <option value="CHARGED">CHARGED</option>
+          <option value="TRIP">TRIP</option>
+          <option value="ASH LEVEL HIGH">ASH LEVEL HIGH</option>
+        </select>
+
+        <div style="margin-top:8px">
+          <label class="small">Remarks</label>
+          <textarea id="remark_b${b}_p${p}_f${i}" rows="2" placeholder="Type remarks here..."></textarea>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+
+    // Add listeners to update dashboard whenever changed
+    const statusEl = document.getElementById(`status_b${b}_p${p}_f${i}`);
+    statusEl.addEventListener('change', updateDashboard);
+    const remarkEl = document.getElementById(`remark_b${b}_p${p}_f${i}`);
+    remarkEl.addEventListener('input', updateDashboard);
+  }
+
+  // initial update
+  updateDashboard();
+}
+
+/* Dashboard update logic:
+   - For each boiler & pass, compute number of fields with status CHARGED and ASH LEVEL HIGH
+   - Update the dashboard X/Y and Ash count
+   - Check boiler-level SPM thresholds (boiler_spm_N inputs) and color accordingly
+*/
+function updateDashboard(){
+  // for all boilers and passes
+  for(let b=1;b<=5;b++){
+    boilerData[b].passes.forEach(pass=>{
+      const total = boilerData[b].fields;
+      let charged = 0;
+      let ash = 0;
+      // for each field index, try to find status element if it exists on the page
+      for(let f=1; f<=total; f++){
+        const id = `status_b${b}_p${pass}_f${f}`;
+        const el = document.getElementById(id);
+        if(el){
+          const val = el.value;
+          if(val === 'CHARGED') charged++;
+          if(val === 'ASH LEVEL HIGH') ash++;
+        }
+      }
+      // update dashboard badges (they exist even if fields not opened)
+      const chargedBadge = document.getElementById(`dash_b${b}_p${pass}_charged`);
+      const ashBadge = document.getElementById(`dash_b${b}_p${pass}_ash`);
+      if(chargedBadge) chargedBadge.textContent = `${charged}/${total}`;
+      if(ashBadge) ashBadge.textContent = `Ash: ${ash}`;
+      // change color if many ash? (we only color SPM by rule)
+    });
+  }
+
+  // SPM overview - show spm for each boiler and color based on thresholds
+  const spmOverview = document.getElementById('spmOverview');
+  spmOverview.innerHTML = '';
+  for(let b=1;b<=5;b++){
+    const spmInput = document.getElementById(`boiler_spm_${b}`);
+    const value = spmInput && spmInput.value !== '' ? Number(spmInput.value) : null;
+    const spmCard = document.createElement('div');
+    spmCard.className = 'spm-card';
+
+    const title = document.createElement('div');
+    title.className = 'spm-title';
+    title.textContent = `Boiler ${b}`;
+    spmCard.appendChild(title);
+
+    const v = document.createElement('div');
+    v.className = 'spm-value';
+    v.textContent = (value === null) ? '--' : value;
+
+    // threshold rule
+    let isHigh = false;
+    if(value !== null){
+      if([1,2,3].includes(b) && value > 100) isHigh = true;
+      if([4,5].includes(b) && value > 50) isHigh = true;
+    }
+
+    if(isHigh){
+      v.style.color = 'var(--warn)';
+      const tag = document.createElement('div');
+      tag.className = 'small';
+      tag.style.marginTop='6px';
+      tag.innerHTML = `<strong style="color:var(--warn)">ALERT</strong> SPM high`;
+      spmCard.appendChild(v);
+      spmCard.appendChild(tag);
+    } else {
+      v.style.color = (value===null) ? 'var(--muted)' : 'var(--ok)';
+      const tag = document.createElement('div');
+      tag.className = 'small';
+      tag.style.marginTop='6px';
+      tag.textContent = (value===null) ? 'No reading' : 'Normal';
+      spmCard.appendChild(v);
+      spmCard.appendChild(tag);
+    }
+
+    spmOverview.appendChild(spmCard);
+
+    // also reflect SPM in the dashboard card input color (boiler_spm_N input)
+    const dashSpmInput = document.getElementById(`boiler_spm_${b}`);
+    if(dashSpmInput){
+      if(isHigh) dashSpmInput.style.borderColor = 'rgba(239,68,68,0.85)';
+      else dashSpmInput.style.borderColor = '#e6e9ee';
+    }
+    // sync list page spm input if present
+    const listSpm = document.getElementById(`list_spm_${b}`);
+    if(listSpm){
+      listSpm.value = (value===null) ? '' : value;
+    }
+  }
+
+  // ALSO update compact dashboard cards that show per-pass charged and ash counts
+  // (we already updated their badges above)
+}
+
+/* Helper to render when navigating to pages that need initial structure */
+function renderIfNeeded(pageId){
+  if(pageId === 'page1'){
+    // ensure dashboard created
+    if(!document.getElementById('boiler_spm_1')) createDashboard();
+    updateDashboard();
+  } else if(pageId === 'page2'){
+    // ensure boiler list created
+    if(!document.querySelector('#boilerList .boiler')) createBoilerList();
+    // also ensure dashboard spm inputs exist and reflect any list spm values
+    if(!document.getElementById('boiler_spm_1')) createDashboard();
+    updateDashboard();
+  }
+}
+
+/* Initialization: create dashboard and boilerlist */
+createDashboard();
+createBoilerList();
+updateDashboard();
+
+/* Expose openPass and openField to global (already used in onclick inline handlers) */
+window.openPass = openPass;
+window.openField = openField;
+window.navigate = navigate;
+window.home = home;
+</script>
+</body>
+</html>
